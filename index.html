@@ -1,0 +1,54 @@
+<script>
+  const apiUrl = "DIN_URL_HÄR"; // <-- byt till din faktiska URL
+
+  const messagesDiv = document.getElementById("messages");
+  const chatForm = document.getElementById("chatForm");
+  const userInput = document.getElementById("userInput");
+
+  // Ladda historik från sessionStorage
+  let history = JSON.parse(sessionStorage.getItem("chatHistory") || "[]");
+  renderMessages();
+
+  chatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    // Lägg till användarens meddelande
+    history.push({ role: "user", content: text });
+    sessionStorage.setItem("chatHistory", JSON.stringify(history));
+    renderMessages();
+    userInput.value = "";
+
+    // 🔹 HÄR ÄR HELA JSON-ANROPET 🔹
+    try {
+      const res = await fetch(apiUrl, {
+        method: "POST", // ändra till "GET" om din URL kräver det
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history })
+      });
+
+      const data = await res.json();
+
+      // Förväntar { "reply": "AI-svar" }
+      if (data.reply) {
+        history.push({ role: "ai", content: data.reply });
+        sessionStorage.setItem("chatHistory", JSON.stringify(history));
+        renderMessages();
+      }
+    } catch (err) {
+      console.error("Fel vid anrop:", err);
+    }
+  });
+
+  function renderMessages() {
+    messagesDiv.innerHTML = "";
+    history.forEach(msg => {
+      const div = document.createElement("div");
+      div.className = `message ${msg.role === "user" ? "user" : "ai"}`;
+      div.textContent = msg.content;
+      messagesDiv.appendChild(div);
+    });
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+</script>
